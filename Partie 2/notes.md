@@ -38,6 +38,17 @@ Il y a deux types de transactions :
 - **Transaction ordinaire** : elle dépense des sorties existantes (UTXO) et en crée de nouvelles.
 - **Transaction coinbase** : transaction particulière ajoutée à chaque bloc par le mineur. Son unique entrée est spéciale : elle ne dépense aucune UTXO. La transaction crée de nouveaux bitcoins (la subvention du bloc, 3,125 BTC depuis le halving d'avril 2024) et collecte les frais de transaction du bloc.
 
+### Exemple : transaction entre Alice et Bob
+
+![Schéma : transaction entre Alice et Bob](./images/image-8.png)
+
+*(Chiffres illustratifs)* Alice possède une UTXO de 0,5 BTC et veut envoyer 0,2 BTC à Bob, avec 0,0001 BTC de frais :
+
+- **Entrée** : l'UTXO de 0,5 BTC d'Alice, signée avec sa clé privée.
+- **Sortie 1** : 0,2 BTC vers l'adresse de Bob.
+- **Sortie 2** : 0,2999 BTC de monnaie rendue vers une adresse d'Alice.
+- **Frais** : $0{,}5 - 0{,}2 - 0{,}2999 = 0{,}0001$ BTC, pour le mineur.
+
 ---
 
 ## Unités du bitcoin
@@ -290,11 +301,10 @@ Les mineurs construisent ensuite un nouveau bloc candidat sur la chaîne valide 
 
 > En cas de branches concurrentes valides, les nœuds suivent celle qui représente le **plus grand travail cumulé** (et non simplement le plus grand nombre de blocs).
 
+- C'est cette règle qui résout les **forks temporaires** : la branche abandonnée devient une branche « orpheline » (*stale*), et ses transactions retournent dans le mempool si elles ne figurent pas dans la branche retenue.
+- Plus un bloc est profond dans la chaîne (plus il a de **confirmations**), moins il a de chances d'être remplacé : c'est la finalité **probabiliste**.
+
 ![Schéma : choix de la chaîne selon le protocole de Nakamoto](./images/image-9.png)
-
-### Transaction entre deux entités : Alice et Bob
-
-![Schéma : transaction entre Alice et Bob](./images/image-8.png)
 
 ### Minage individuel et pools de minage
 
@@ -303,3 +313,155 @@ On distingue notamment le minage individuel (*solo mining*) et le minage en pool
 - Le **minage individuel** produit des revenus très irréguliers, car la probabilité de trouver un bloc dépend de la part de hashrate détenue.
 - Les **pools** regroupent le hashrate de plusieurs mineurs et répartissent les paiements selon les *shares* soumises et leur méthode de rémunération.
 - Les pools **réduisent la variance** des revenus, mais une concentration excessive peut accroître le risque de **centralisation**.
+
+### Rémunération du mineur
+
+La rémunération brute associée à un bloc comprend deux composantes :
+
+$$ R_{\text{brute}} = \text{block subsidy} + \text{frais} $$
+
+- **Block subsidy** (subvention du bloc)
+  - Nouveaux bitcoins émis selon les règles du protocole.
+  - Réclamés dans la transaction coinbase, placée en première position du bloc.
+- **Frais** (*transaction fees*)
+  - Différence entre la somme des valeurs d'entrée et celle des sorties.
+  - Ils dépendent de la demande d'espace dans les blocs et du marché des frais.
+
+> **Remarque** : la subvention du bloc crée de nouveaux bitcoins : c'est **le seul moyen** d'en créer.
+> Tous les **210 000 blocs** (environ tous les quatre ans), elle est **divisée par deux** : c'est le *halving*.
+
+$$ \text{subsidy}(h) = \frac{50}{2^{\lfloor h / 210\,000 \rfloor}} \text{ BTC} $$
+
+| Période | Block subsidy |
+|---|---|
+| Janvier 2009 – novembre 2012 | **50 BTC** |
+| Novembre 2012 – juillet 2016 | **25 BTC** |
+| Juillet 2016 – mai 2020 | **12,5 BTC** |
+| Mai 2020 – avril 2024 | **6,25 BTC** |
+| Depuis le bloc 840 000 (avril 2024), jusqu'au prochain halving attendu vers 2028 | **3,125 BTC** |
+
+### Plafond de bitcoins
+
+> **Exercice** : sachant que le protocole Bitcoin est tel qu'un bloc est créé toutes les 10 minutes, estimer :
+>
+> 1. le nombre de blocs en 2 semaines ;
+> 2. le nombre de blocs par an ;
+> 3. le nombre de blocs tous les quatre ans.
+
+**Corrigé**
+
+1. En 2 semaines : $6 \times 24 \times 14 = 2\,016$ blocs (c'est la période d'ajustement de la difficulté).
+2. Par an : $6 \times 24 \times 365 = 52\,560$ blocs.
+3. Tous les quatre ans : $4 \times 52\,560 = 210\,240 \approx 210\,000$ blocs (c'est l'intervalle entre deux halvings).
+
+L'émission est **plafonnée à environ 21 millions de BTC**. Cela vient d'une série géométrique :
+
+$$ \sum_{i=0}^{\infty} 210\,000 \times \frac{50}{2^i} = 210\,000 \times 100 = 21\,000\,000 $$
+
+(en pratique un peu moins, à cause de l'arrondi au satoshi). Le dernier bitcoin sera miné vers **2140** ; ensuite, les mineurs ne seront rémunérés que par les **frais**.
+
+### Sécurité et centralisation du minage
+
+- **Fraude individuelle** : pour un individu qui travaille seul, il est très difficile de frauder. Les nœuds complets vérifient indépendamment chaque bloc et rejettent ceux qui sont invalides. Pour réécrire l'historique, il faudrait en plus contrôler la majorité de la puissance de calcul (attaque des 51 %).
+- **Faiblesse actuelle** : le hashrate est concentré dans un petit nombre de grands pools de minage. Si une coalition de pools dépassait 50 % du hashrate, elle pourrait censurer des transactions ou réorganiser les derniers blocs (attaque des 51 %).
+- **Atténuations** : les mineurs peuvent changer de pool à tout moment, et les pools ne contrôlent pas les règles de consensus, qui sont appliquées par les nœuds complets.
+
+---
+
+## Hard forks
+
+Un **hard fork** est **non rétrocompatible** : une scission durable survient si des groupes maintiennent des règles différentes.
+
+- **Bitcoin Cash** (août 2017, bloc 478 558) : désaccord sur la capacité des blocs.
+- **Bitcoin Gold** (octobre 2017) : changement de l'algorithme de PoW (Equihash), pour favoriser le minage sur GPU.
+- **Bitcoin Diamond** (novembre 2017, bloc 495 866) : nouvel algorithme de PoW (X13), blocs plus grands et émission multipliée par 10 (210 millions d'unités).
+- **Bitcoin SV** (novembre 2018) : scission de Bitcoin Cash.
+
+![Schéma : hard forks de Bitcoin](./images/image10.png)
+
+---
+
+## Avantages de Bitcoin
+
+- **Décentralisation** : absence d'émetteur et d'autorité centrale.
+- **Vérifiabilité** : les nœuds complets appliquent indépendamment les règles du protocole.
+- **Transparence** : registre public et historique vérifiable.
+- **Résistance à la censure** : transfert sans autorisation d'un intermédiaire central, sous réserve des contraintes du réseau.
+- **Portabilité** : contrôle des fonds par des clés cryptographiques, si elles sont correctement protégées.
+- **Pseudonymat** : les adresses ne révèlent pas directement l'identité, mais les transactions restent traçables.
+
+---
+
+## Inconvénients de Bitcoin
+
+- **Énergie** : consommation importante liée au Proof of Work ; l'impact dépend du mix énergétique.
+- **Gestion des clés** : perte, vol, phishing ou sauvegarde insuffisante peuvent entraîner une perte irréversible.
+- **Confidentialité limitée** : registre public, analyse des transactions et ré-identification possibles.
+- **Capacité on-chain** : limite de 4 millions d'unités de poids (WU) par bloc ; le débit varie selon le poids des transactions.
+- **Scalabilité** : le Lightning Network (canaux de paiement) améliore le débit, mais ajoute des contraintes de liquidité et d'usage.
+- **Volatilité et réglementation** : le prix du BTC et son cadre juridique varient selon les marchés et les juridictions.
+
+---
+
+## Bitcoin à l'ère post-quantique
+
+### Le problème
+
+Les signatures de Bitcoin (ECDSA et Schnorr) reposent sur la difficulté du **logarithme discret** sur courbe elliptique. L'**algorithme de Shor**, exécuté sur un ordinateur quantique suffisamment puissant, résout ce problème efficacement : il permettrait de retrouver une clé privée à partir d'une clé publique.
+
+Les fonctions de hachage (SHA-256, RIPEMD-160) sont beaucoup moins touchées : l'algorithme de Grover n'apporte qu'une accélération quadratique, ce qui revient à diviser par deux leur niveau de sécurité en bits.
+
+On distingue deux types d'attaques :
+
+- **Exposition longue** (*long-exposure*) : la clé publique est déjà visible sur la blockchain (anciennes sorties, adresses réutilisées, Taproot), et l'attaquant a tout le temps de la casser.
+- **Exposition courte** (*short-exposure*) : la clé publique n'est révélée que lors de la dépense ; l'attaquant doit casser la clé entre la diffusion de la transaction et sa confirmation.
+
+**Le défi** : concevoir des algorithmes qui fonctionnent sur nos machines actuelles tout en résistant aux ordinateurs quantiques. Plusieurs solutions ont été proposées.
+
+### 1. BIP-360
+
+- **Principe** : BIP-360 propose un nouveau type de sortie Bitcoin, appelé **Pay-to-Merkle-Root (P2MR)**, inspiré de Taproot (P2TR).
+- **Mécanisme** : P2MR supprime le chemin de dépense par clé (*key-path*) et conserve la dépense par script (*script-path*), fondée sur un arbre de Merkle. La sortie ne contient que la racine de Merkle.
+- **Intérêt quantique** : la clé publique n'est pas directement exposée dans la sortie non dépensée, ce qui réduit le risque d'attaques à **longue exposition**.
+- **Limite** : P2MR n'intègre pas de schéma de signature post-quantique. Il fournit une structure qui permet d'envisager leur intégration future dans les scripts.
+- **Risque résiduel** : lors d'une dépense, les données nécessaires à la validation sont révélées. P2MR ne protège donc pas contre les attaques quantiques à **courte exposition**.
+- **Statut** : brouillon (soft fork), pas encore activé.
+
+### 2. BIP-361
+
+- **Objectif** : proposer une stratégie de **migration** vers des sorties post-quantiques et organiser l'abandon progressif des signatures classiques ECDSA et Schnorr.
+- **Phase A, migration** : 160 000 blocs (environ 3 ans) après l'activation du BIP, les transferts ne seraient autorisés que **vers** des sorties post-quantiques.
+- **Phase B, restriction** : deux ans après la phase A, les conditions de validation des dépenses ECDSA/Schnorr seraient renforcées, afin d'exiger un **mécanisme de secours** (*rescue protocol*) résistant aux attaques quantiques.
+- **Piste envisagée** : exploiter les propriétés de la dérivation HD (BIP-32). Le propriétaire légitime pourrait prouver qu'il connaît un secret que l'attaquant quantique ne peut pas retrouver (la clé parent d'une dérivation *hardened*, ou la graine BIP-39), par exemple avec une preuve à divulgation nulle de connaissance.
+- **Limites** : BIP-361 dépend d'un autre BIP qui définirait la signature post-quantique, et il est débattu, car les fonds non migrés risqueraient d'être gelés.
+
+### 3. SHRINCS et signatures fondées sur le hachage
+
+- **Principe** : SHRINCS (*Shrunken SPHINCS*) est un schéma de signature post-quantique **fondé sur le hachage**. Il adapte aux contraintes de Bitcoin la famille SPHINCS+, standardisée par le NIST sous le nom **SLH-DSA** (FIPS 205).
+- **Combinaison de deux modes de signature**, sous une seule clé publique de 32 octets :
+  - **Stateful** : signatures à usage unique organisées dans un arbre **XMSS déséquilibré**, ce qui donne des signatures compactes. Le wallet doit mémoriser les clés déjà utilisées, car en réutiliser une est dangereux.
+  - **Stateless** : variante de SLH-DSA sans état. Elle est plus volumineuse (environ 5,8 Ko) mais sert de **secours** si l'état est perdu (par exemple après une restauration depuis la graine).
+- **Taille** : de l'ordre de 0,5 Ko pour les premières signatures stateful, contre 64 octets pour une signature Schnorr.
+- **Statut au 18 décembre 2026** : projet **BIP 363** (PR #2407). Il ne définit que la cryptographie, pas les règles de consensus.
+
+> **Mise à jour récente** : le 17 décembre 2026, Pieter Wuille a publié **Waystone**, une proposition révisée qui adapte BIP-360. Elle ajoute un type de sortie P2MR acceptant des signatures P-521, SHRINCS ou une combinaison des deux, et abandonne le mécanisme de restriction automatique (*tripwire*) après des critiques. Elle est à un stade très préliminaire.
+
+### 4. DilithiumRK et wallets HD (proposition du professeur)
+
+*Towards Post-Quantum Bitcoin Blockchain using Dilithium Signature*, Michel Seck et Adeline Roux-Langlois, IACR Communications in Cryptology, 2(3), 2025.
+
+- **Dilithium** est un schéma de signature post-quantique fondé sur les **réseaux euclidiens** (*lattices*), standardisé par le NIST sous le nom ML-DSA (FIPS 204).
+- Proposition de **DilithiumRK**, une variante de Dilithium à **clés rerandomisables**, qui permet de dériver des clés de sessions ou des clés enfants.
+- Construction de **wallets déterministes post-quantiques**, en versions *stateless* et *stateful*.
+- Objectifs étudiés : **infalsifiabilité**, **non-traçabilité** (*unlinkability*) des clés publiques dérivées et efficacité de la dérivation.
+- Prototype expérimental en Python et comparaison des tailles et des performances selon les paramètres.
+- **Contribution centrale** : retrouver une propriété essentielle des wallets HD (la dérivation de clés) dans un contexte de signatures post-quantiques. C'est important car la dérivation non *hardened* de BIP-32 est difficile à obtenir avec des signatures fondées sur le hachage.
+
+### Comparaison
+
+| Proposition | Nature | Idée principale | Limite |
+|---|---|---|---|
+| **BIP-360 (P2MR)** | Type de sortie | Supprime le *key-path* | Pas de signature post-quantique ; courte exposition non couverte |
+| **BIP-361** | Stratégie de migration | Phases A et B, abandon d'ECDSA/Schnorr | Dépend d'un BIP de signature post-quantique ; risque de gel de fonds |
+| **SHRINCS (BIP-363)** | Signature fondée sur le hachage | Mode stateful compact + mode stateless de secours | État à gérer ; signatures plus grandes que Schnorr |
+| **DilithiumRK** | Signature fondée sur les réseaux euclidiens | Clés rerandomisables, wallets HD post-quantiques | Prototype de recherche ; clés et signatures volumineuses |
